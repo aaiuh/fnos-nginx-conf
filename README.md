@@ -23,8 +23,28 @@
 
 | 版本 | 类型 | 改动 | 涉及文件 |
 |---|---|---|---|
+| 1.1.3 | 修复 | 生成的每条 `location` 补 `X-Forwarded-Prefix %s`，修子路径应用重定向丢前缀（Hermes 等会跳到登录页） | `app/server/nginx_cfg.py` → `location_block()` |
 | 1.1.2 | 修复 | 版本号读取路径算错，界面永远显示 `v1.0.0` | `app/server/server.py`、`app/server/web/index.html`、`app/server/web/app.js` |
 | 1.1.1 | 功能 | 生成的每条 `location` 增加 WebSocket 升级头 | `app/server/nginx_cfg.py` → `location_block()` |
+
+---
+
+## 1.1.3 — 子路径前缀头
+
+生成的每条 `location` 增加：
+
+```nginx
+proxy_set_header X-Forwarded-Prefix /路径;
+```
+
+### 为什么需要
+
+应用挂在 `/路径` 下时，后端生成的跳转链接如果不知道有前缀，会把用户带出子路径。
+典型症状：访问 `/hermes-agent/` 被 302 到 `/login`（飞牛登录页），页面「打不开」。
+
+补齐后重定向变成 `/hermes-agent/login?next=%2Fhermes-agent%2F`，路径不再丢失。
+
+> 该头对不读它的应用无副作用，可安全对全部规则启用。
 
 ---
 
